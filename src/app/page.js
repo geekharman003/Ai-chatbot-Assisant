@@ -1,65 +1,176 @@
-import Image from "next/image";
+"use client";
+
+import { PanelRightClose, CircleX, SquarePen } from "lucide-react";
+import { useEffect, useState } from "react";
+
+function Sidebar({ setIsOpen, setIsNewChat, conversations, setMessages }) {
+  async function loadConversation(conversation) {
+    setMessages([conversation]);
+  }
+
+  return (
+    <div className="w-3xs absolute bg-black z-20 sm:relative sm:z-auto p-2 border-2 min-h-screen">
+      <p className="text-right">
+        <button onClick={() => setIsOpen(false)} className="align-middle">
+          <CircleX />
+        </button>
+      </p>
+      <p
+        onClick={() => {
+          setIsNewChat(true);
+          setMessages([]);
+        }}
+        className="flex mb-2 hover:bg-gray-500 hover:cursor-pointer"
+      >
+        <span className="mr-1">
+          <SquarePen size={20} />
+        </span>{" "}
+        New Chat
+      </p>
+      <h2 className="font-bold text-xl">Recent Chats</h2>
+      <div>
+        <ul>
+          {conversations.map((conversation, index) => (
+            <li
+              key={index}
+              onClick={() => loadConversation(conversation)}
+              className="hover:bg-gray-600 hover:cursor-pointer p-2 rounded"
+            >
+              {conversation.question}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function SidebarOpener({ setIsOpen }) {
+  return (
+    <div className="w-7 h-screen border-r-2">
+      <span onClick={() => setIsOpen(true)}>
+        <PanelRightClose />
+      </span>
+    </div>
+  );
+}
+
+function ChatWindow({ messages, setMessages, setConversations }) {
+  const [query, setQuery] = useState("");
+
+  async function submitQuery(e) {
+    e.preventDefault();
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+
+      const data = await response.json();
+
+      setConversations((prev) => [
+        { question: query, answer: data.response },
+        ...prev,
+      ]);
+
+      setMessages((prev) => [
+        ...prev,
+        { question: query, answer: data.response },
+      ]);
+
+      setQuery("");
+    } catch (e) {
+      console.log("Error occur in chat endpoint", e);
+    }
+  }
+
+  return (
+    <div className="border-gray-500 border-2 min-h-screen w-full m-auto p-2 relative overflow-scroll">
+      {messages.map((message, index) => (
+        <div key={index} className={`flex flex-col mt-4`}>
+          <span className={"bg-blue-600 p-2 rounded text-right mb-4"}>
+            {message.question}
+          </span>
+          <span className={"bg-gray-600 p-2 rounded text-left"}>
+            {message.answer}
+          </span>
+        </div>
+      ))}
+      <form
+        onSubmit={submitQuery}
+        className="absolute w-2/3 top-4/5 right-0 text-right p-2"
+      >
+        <input
+          type="text"
+          className=" border-gray-500 border-2 top-5/6 p-1"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        ></input>
+        <button
+          type="submit"
+          className="border-2 border-gray-500 bg-gray-400 ml-2 mt-2 hover:cursor-pointer"
+        >
+          Ask
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function ChatPlaceholder() {
+  return (
+    <div className="flex items-center justify-center border-gray-500 border-2 min-h-screen w-full m-auto p-2 relative overflow-scroll">
+      Click on <SquarePen /> New chat to start a new Chat
+    </div>
+  );
+}
 
 export default function Home() {
+  const [isOpen, setIsOpen] = useState(true);
+  const [isNewChat, setIsNewChat] = useState(false);
+  const [messages, setMessages] = useState([]);
+
+  const [conversations, setConversations] = useState([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const response = await fetch("/api/conversations", {
+          method: "GET",
+        });
+
+        const data = await response.json();
+
+        setConversations(data.messages);
+      } catch (e) {
+        console.log("error while fetching messages", e);
+      }
+    })();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div id="main-container" className="flex">
+      {isOpen ? (
+        <Sidebar
+          setIsOpen={setIsOpen}
+          setIsNewChat={setIsNewChat}
+          conversations={conversations}
+          setMessages={setMessages}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      ) : (
+        <SidebarOpener setIsOpen={setIsOpen} />
+      )}
+      {isNewChat ? (
+        <ChatWindow
+          messages={messages}
+          setMessages={setMessages}
+          setConversations={setConversations}
+        />
+      ) : (
+        <ChatPlaceholder />
+      )}
     </div>
   );
 }
