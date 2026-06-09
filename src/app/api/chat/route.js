@@ -1,19 +1,21 @@
 import generateText from "@/services/geminiService";
 import db from "@/lib/db";
+import { json, withErrorHandler } from "@/lib/apiHandler";
 
-export async function POST(request) {
+async function handlePOST(request) {
   const body = await request.json();
 
-  try {
-    const response = await generateText(body.query);
-
-    // retrning the response
-    db.collection("chats").insertOne({
-      question: body.query,
-      answer: response,
-    });
-    return Response.json({ response });
-  } catch (e) {
-    return Response.json({ message: e.message });
+  if (!body?.query) {
+    return json({ error: "Missing query" }, 400);
   }
+
+  const response = await generateText(body.query);
+  await db.collection("chats").insertOne({
+    question: body.query,
+    answer: response,
+  });
+
+  return json({ response });
 }
+
+export const POST = withErrorHandler(handlePOST);

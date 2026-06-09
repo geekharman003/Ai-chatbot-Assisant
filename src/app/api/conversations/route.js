@@ -1,12 +1,14 @@
 import db from "@/lib/db";
+import { json, withErrorHandler } from "@/lib/apiHandler";
 
-export async function GET() {
-  try {
+async function handleGET() {
+  const messages = await db
+    .collection("chats")
+    .find({})
+    .sort({ _id: -1 })
+    .toArray();
 
-    const messages = await db.collection("chats").find({}).toArray();
-
-    return Response.json({ messages });
-  } catch (e) {
-    return Response.json({ message: e.message });
-  }
+  return json({ messages });
 }
+
+export const GET = withErrorHandler(handleGET);

@@ -30,15 +30,19 @@ function Sidebar({ setIsOpen, setIsNewChat, conversations, setMessages }) {
       <h2 className="font-bold text-xl">Recent Chats</h2>
       <div>
         <ul>
-          {conversations.map((conversation, index) => (
-            <li
-              key={index}
-              onClick={() => loadConversation(conversation)}
-              className="hover:bg-gray-600 hover:cursor-pointer p-2 rounded"
-            >
-              {conversation.question}
-            </li>
-          ))}
+          {conversations ? (
+            conversations.map((conversation, index) => (
+              <li
+                key={index}
+                onClick={() => loadConversation(conversation)}
+                className="hover:bg-gray-600 hover:cursor-pointer p-2 rounded"
+              >
+                {conversation.question}
+              </li>
+            ))
+          ) : (
+            <li>No Chats found</li>
+          )}
         </ul>
       </div>
     </div>
